@@ -17,15 +17,7 @@ public class HuskyLens2AprilTags extends LinearOpMode {
     @Override public void runOpMode() throws InterruptedException {
         HuskyLens2 camera = hardwareMap.get(HuskyLens2.class, "huskylens2");
         telemetry.setMsTransmissionInterval(100);
-        try {
-            camera.knock();
-            camera.selectAlgorithm(HuskyLens2.TAG_RECOGNITION);
-        } catch (IOException error) {
-            telemetry.addData("Camera setup failed", error.getMessage());
-            telemetry.addLine("Check camera power, I2C mode, firmware 1.4.2+, and configuration.");
-            telemetry.update();
-            return;
-        }
+        if (!HuskyLens2Setup.connectDuringInit(this, camera, HuskyLens2.TAG_RECOGNITION)) return;
 
         telemetry.addLine("Camera connected. Set Tag Recognition > Dict to your tag family.");
         telemetry.addLine("For tag36h11 prints, choose APRIL_TAG36H11. Press START.");

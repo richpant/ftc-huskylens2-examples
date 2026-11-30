@@ -27,9 +27,9 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
     public static final int COLOR_RECOGNITION = 4;
     public static final int TAG_RECOGNITION = 16;
     private static final long TIMEOUT_NS = TimeUnit.MILLISECONDS.toNanos(700);
+    private static final long SETUP_TIMEOUT_NS = TimeUnit.SECONDS.toNanos(5);
     private final HuskyLens2Protocol.Decoder decoder = new HuskyLens2Protocol.Decoder();
     private final ArrayDeque<HuskyLens2Protocol.Frame> frames = new ArrayDeque<>();
-    private boolean recoveryNeeded = true;
 
     /** This constructor is discovered by the FTC hardware configuration system. */
     public HuskyLens2(I2cDeviceSynchSimple client, boolean clientIsOwned) {
@@ -67,11 +67,10 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
         try {
             begin(command, 0, data);
             HuskyLens2Protocol.Frame reply = await(HuskyLens2Protocol.RETURN_ARGS, 0,
-                    System.nanoTime() + TIMEOUT_NS);
+                    System.nanoTime() + SETUP_TIMEOUT_NS);
             int code = HuskyLens2Protocol.returnCode(reply);
             if (code != 0) throw new IOException("Camera rejected command, code " + code);
         } catch (IOException | IllegalArgumentException exception) {
-            recoveryNeeded = true;
             throw new IOException(exception.getMessage(), exception);
         }
     }
@@ -95,7 +94,6 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
             }
             return blocks;
         } catch (IOException | IllegalArgumentException exception) {
-            recoveryNeeded = true;
             throw new IOException(exception.getMessage(), exception);
         }
     }
@@ -103,21 +101,9 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
     private void begin(int command, int algorithm, byte[] data)
             throws IOException, InterruptedException {
         checkInterrupted();
-        if (recoveryNeeded) {
-            // Discard leftover bytes after a timeout or reconnect. No register byte is sent.
-            long deadline = System.nanoTime() + TIMEOUT_NS;
-            boolean idle = false;
-            while (System.nanoTime() < deadline) {
-                checkInterrupted();
-                byte[] chunk = deviceClient.read(16);
-                if (chunk.length != 16) throw new IOException("Short I2C read during recovery");
-                idle = true;
-                for (byte b : chunk) if (b != 0 && b != (byte) 0xFF) { idle = false; break; }
-                if (idle) break;
-            }
-            if (!idle) throw new IOException("Camera stream did not become idle; restart camera");
-            recoveryNeeded = false;
-        }
+        // Match DFRobot's transaction order: write a command before requesting data.
+        // The protocol does not define an idle payload, so probing for zero/FF bytes
+        // before the handshake or a retry can itself fail on an idle camera.
         decoder.reset();
         frames.clear();
         deviceClient.write(HuskyLens2Protocol.encode(command, algorithm, data), I2cWaitControl.WRITTEN);
@@ -132,7 +118,7 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
                 HuskyLens2Protocol.Frame frame = frames.removeFirst();
                 if (frame.algorithm != algorithm) continue; // Skip unrelated/stale algorithms.
                 if (frame.command == command) return frame;
-                throw new IOException("Unexpected camera response: " + frame.command);
+                // Like DFRobot's wait(), skip old response types until the expected one.
             }
             byte[] chunk = deviceClient.read(16); // Same chunk size as DFRobot's I2C reader.
             if (chunk.length != 16) throw new IOException("Short I2C read");

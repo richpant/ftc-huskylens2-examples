@@ -34,14 +34,7 @@ public class HuskyLens2PollenTracker extends LinearOpMode {
     @Override public void runOpMode() throws InterruptedException {
         HuskyLens2 camera = hardwareMap.get(HuskyLens2.class, "huskylens2");
         telemetry.setMsTransmissionInterval(100);
-        try {
-            camera.knock();
-            camera.selectAlgorithm(ALGORITHM);
-        } catch (IOException error) {
-            telemetry.addData("Camera setup failed", error.getMessage());
-            telemetry.update();
-            return;
-        }
+        if (!HuskyLens2Setup.connectDuringInit(this, camera, ALGORITHM)) return;
 
         Drive drive = ENABLE_DRIVE_ASSIST ? new Drive() : null;
         try {
