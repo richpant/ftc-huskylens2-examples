@@ -140,6 +140,55 @@ public class HuskyLens2Test {
         assertEquals(HuskyLens2Protocol.KNOCK, wire.lastWrite[2]);
     }
 
+    @Test public void setupAcceptsAcknowledgementWithActiveAlgorithm() throws Exception {
+        FakeWire wire = new FakeWire();
+        wire.refuseIdleReads = true;
+        wire.response = HuskyLens2Protocol.encode(0x1A, 16, new byte[14]);
+        HuskyLens2 camera = wire.camera();
+        camera.knock();
+        assertTrue(camera.getDiagnostics().contains("last=cmd=0x1A algo=16"));
+        wire.response = HuskyLens2Protocol.encode(0x1A, 3, new byte[14]);
+        camera.selectAlgorithm(3);
+        assertTrue(camera.getDiagnostics().contains("last=cmd=0x1A algo=3"));
+    }
+
+    @Test public void activeAlgorithmAcknowledgementStillChecksReturnCode() throws Exception {
+        FakeWire wire = new FakeWire();
+        byte[] rejected = new byte[14];
+        rejected[1] = 1;
+        wire.response = HuskyLens2Protocol.encode(0x1A, 16, rejected);
+        try {
+            wire.camera().knock();
+            fail("Expected camera rejection, not a timeout");
+        } catch (IOException expected) {
+            assertEquals("Camera rejected command, code 1", expected.getMessage());
+        }
+    }
+
+    @Test public void timeoutDiagnosticsDistinguishUnmatchedFramesFromEmptyReads() throws Exception {
+        FakeWire wire = new FakeWire();
+        // A different algorithm's results cannot satisfy this algorithm's request.
+        wire.response = infoFrame(16, 0, 0);
+        HuskyLens2 camera = wire.camera();
+        try {
+            camera.getBlocks(3);
+            fail("Expected timeout on the wrong algorithm");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("no matching frame"));
+            assertTrue(camera.getDiagnostics().contains("valid=1, skipped=1"));
+            assertTrue(camera.getDiagnostics().contains("RX=55 AA 1B 10"));
+        }
+        wire.response = null;
+        try {
+            camera.getBlocks(3);
+            fail("Expected timeout without a response");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("no checksum-valid frames"));
+            assertTrue(camera.getDiagnostics().contains("valid=0, skipped=0"));
+            assertTrue(camera.getDiagnostics().contains("last=none; RX=00 00"));
+        }
+    }
+
     @Test public void retryDoesNotRequireAnIdleCameraRead() throws Exception {
         FakeWire wire = new FakeWire();
         wire.refuseIdleReads = true;
