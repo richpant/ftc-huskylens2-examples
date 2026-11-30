@@ -1,0 +1,25 @@
+FTC HuskyLens 2 Examples - source provenance
+
+FTC Robot Controller base:
+https://github.com/FIRST-Tech-Challenge/FtcRobotController
+Revision: e14c2aeb33e84d4ea21697beeea9ac49557be870
+SDK dependencies: 12.0.0 (upstream build.dependencies.gradle)
+Original FTC licenses are retained in the project.
+
+HuskyLens 2 protocol adaptation:
+https://github.com/DFRobot/DFRobot_HuskylensV2
+Revision: 9ef080c9af7dc28df8319d05f7f711138576b5e9
+References: ProtocolV2.cpp, Result.h, Result.cpp, HuskyLens2_Protocol.md
+The MIT license for this source is retained in DFRobot-LICENSE.txt.
+The FTC Java driver is a new adaptation, not an official DFRobot FTC release.
+Targets firmware 1.4.2+ and the current protocol with a 14-byte fixed data area.
+No Arduino runtime or additional camera library is required.
+
+Manufacturer setup references:
+https://wiki.dfrobot.com/sen0638/docs/22625 (Tag Recognition)
+https://wiki.dfrobot.com/sen0638/docs/22614 (Object Tracking)
+https://wiki.dfrobot.com/sen0638/docs/22615 (Color Recognition)
+https://wiki.dfrobot.com/sen0638/docs/22600 (I2C settings)
+https://wiki.dfrobot.com/sen0638/docs/22601 (Power board)
+https://docs.revrobotics.com/duo-control/sensors/i2c
+https://docs.revrobotics.com/duo-control/control-system-overview/control-hub-basics

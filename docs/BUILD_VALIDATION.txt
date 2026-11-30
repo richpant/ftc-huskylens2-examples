@@ -1,0 +1,30 @@
+FTC HuskyLens 2 - validation record
+
+Build: PASSED
+Task: :TeamCode:assembleDebug
+FTC SDK: 12.0.0
+Android SDK compile level: 30
+Java language compatibility: 8
+Build runtime: Android Studio bundled OpenJDK 25.0.3 / Gradle 9.1.0
+
+Automated checks: 14 passed, 0 failed, 0 errors.
+Task: :TeamCode:testDebugUnitTest
+
+Coverage includes golden request bytes, 14-byte command data area, split frames,
+checksum corruption, padding, adjacent frames, little-endian numeric values,
+UTF-8 strings, decoded tag content vs learned ID, truncated strings, invalid
+result counts, pollen ID filtering and off-image rejection, raw registerless
+I2C transfers, complete multiple-block responses, empty results, missing-block
+timeout, retry recovery, command acknowledgements/rejection, and interruption.
+I2C checks use a simulated device and do not establish physical compatibility.
+
+The Android debug APK was produced successfully. It has not been installed
+on a robot controller or tested with a physical HuskyLens 2 or drive motors.
+
+Next hardware checks:
+- Validate power, common ground, signal levels, pin mapping, and I2C mode.
+- Check camera handshake and algorithm switching.
+- Identify known printed tags and compare decoded content.
+- Teach pollen, check learned ID, and test removal from view.
+- If motor assist is enabled, verify directions with wheels raised, then verify
+  release-A, target loss, and STOP all stop the motors before floor testing.
