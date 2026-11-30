@@ -7,7 +7,7 @@ Android SDK compile level: 30
 Java language compatibility: 8
 Build runtime: Android Studio bundled OpenJDK 25.0.3 / Gradle 9.1.0
 
-Automated checks: 17 passed, 0 failed, 0 errors.
+Automated checks: 20 passed, 0 failed, 0 errors.
 Task: :TeamCode:testDebugUnitTest
 
 Coverage includes golden request bytes, 14-byte command data area, split frames,
@@ -19,6 +19,10 @@ timeout, retry recovery, command acknowledgements/rejection, and interruption.
 Additional initialization regressions: handshake writes before any idle-camera read;
 retry after a rejected command does not require an idle read; handshake ignores
 old response types while waiting for its acknowledgement.
+Additional reply regressions: setup accepts a RETURN_ARGS frame labeled with the
+active algorithm; nonzero return codes still fail; detection rejects a different
+algorithm's results; diagnostics distinguish unmatched frames from empty reads
+and reset at the next command. Driver version: ACK diagnostics 2.
 
 Both examples now retry during INIT and keep the failing setup step visible.
 Setup responses have a five-second timeout; detection reads retain 700 ms.
