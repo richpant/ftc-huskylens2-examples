@@ -124,7 +124,7 @@ To use these examples in another FTC project, copy the entire **`huskylens2`** f
 From the project root on macOS or Linux:
 
 ```sh
-./gradlew :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
+bash ./gradlew :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
 ```
 
 On Windows:
