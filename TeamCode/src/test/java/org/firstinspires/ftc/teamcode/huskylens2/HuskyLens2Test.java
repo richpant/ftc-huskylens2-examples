@@ -132,6 +132,38 @@ public class HuskyLens2Test {
         assertEquals(16, wire.lastWrite[5]);
     }
 
+    @Test public void handshakeWritesBeforeReadingFromIdleCamera() throws Exception {
+        FakeWire wire = new FakeWire();
+        wire.refuseIdleReads = true;
+        wire.response = HuskyLens2Protocol.encode(0x1A, 0, new byte[14]);
+        wire.camera().knock();
+        assertEquals(HuskyLens2Protocol.KNOCK, wire.lastWrite[2]);
+    }
+
+    @Test public void retryDoesNotRequireAnIdleCameraRead() throws Exception {
+        FakeWire wire = new FakeWire();
+        wire.refuseIdleReads = true;
+        byte[] rejected = new byte[14];
+        rejected[1] = 1;
+        wire.response = HuskyLens2Protocol.encode(0x1A, 0, rejected);
+        HuskyLens2 camera = wire.camera();
+        try {
+            camera.knock();
+            fail("Expected camera command rejection");
+        } catch (IOException expected) {
+            // Next attempt must send a new command, even when the idle FIFO cannot be read.
+        }
+        wire.response = HuskyLens2Protocol.encode(0x1A, 0, new byte[14]);
+        camera.knock();
+    }
+
+    @Test public void handshakeSkipsOldResponseTypes() throws Exception {
+        FakeWire wire = new FakeWire();
+        wire.response = concat(infoFrame(0, 0, 0),
+                HuskyLens2Protocol.encode(0x1A, 0, new byte[14]));
+        wire.camera().knock();
+    }
+
     @Test(expected = IOException.class) public void rejectedCommandIsReported() throws Exception {
         FakeWire wire = new FakeWire();
         byte[] args = new byte[14];
@@ -186,12 +218,16 @@ public class HuskyLens2Test {
         final ArrayDeque<Byte> bytes = new ArrayDeque<>();
         byte[] response;
         byte[] lastWrite;
+        boolean refuseIdleReads;
 
         HuskyLens2 camera() {
             I2cDeviceSynchSimple client = (I2cDeviceSynchSimple) Proxy.newProxyInstance(
                     I2cDeviceSynchSimple.class.getClassLoader(), new Class[] {I2cDeviceSynchSimple.class},
                     (proxy, method, args) -> {
                         if (method.getName().equals("read")) {
+                            if (refuseIdleReads && bytes.isEmpty()) {
+                                throw new IllegalStateException("Idle camera has no requested response");
+                            }
                             assertEquals("No register address may precede a stream read", 1, args.length);
                             int count = (Integer) args[0];
                             assertEquals(16, count);
