@@ -13,6 +13,8 @@ Robot configuration:
 
 The pollen example starts in telemetry-only mode. It does not require motors.
 Teach the pollen game piece in the camera's Object Tracking mode before use.
+During INIT, wait for Camera connected. Connection errors now stay visible and
+retry until connected; use STOP to cancel.
 
 Java source:
   TeamCode/src/main/java/org/firstinspires/ftc/teamcode/huskylens2/

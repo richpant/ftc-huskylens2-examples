@@ -2,7 +2,7 @@
 
 Two FTC Java examples for **HuskyLens 2**: identify AprilTags and track a taught pollen game piece. The project opens directly in Android Studio and includes a new I2C driver adapted from [DFRobot_HuskylensV2](https://github.com/DFRobot/DFRobot_HuskylensV2), built into the official [FTC Robot Controller](https://github.com/FIRST-Tech-Challenge/FtcRobotController) project.
 
-**The project builds successfully, and all 14 automated checks pass. Physical camera, wiring, recognition, and motor behavior still need testing on your robot.**
+**The project builds successfully, and all 17 automated checks pass. Physical camera, wiring, recognition, and motor behavior still need testing on your robot.**
 
 ## Examples
 
@@ -111,6 +111,7 @@ The robot stops before each camera request, so motion may pulse. This example in
 | File | Purpose |
 | --- | --- |
 | [HuskyLens2.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/huskylens2/HuskyLens2.java) | FTC device registration, registerless I2C transport, handshake, algorithm switching, timeouts, and complete result reads. |
+| [HuskyLens2Setup.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/huskylens2/HuskyLens2Setup.java) | Shared INIT connection retry and visible diagnostics. |
 | [HuskyLens2Protocol.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/huskylens2/HuskyLens2Protocol.java) | Message encoding, checksum validation, stream decoding, and block/text parsing. |
 | [HuskyLens2AprilTags.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/huskylens2/HuskyLens2AprilTags.java) | AprilTag identification example. |
 | [HuskyLens2PollenTracker.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/huskylens2/HuskyLens2PollenTracker.java) | Pollen tracking and optional drive assistance. |
@@ -133,18 +134,26 @@ On Windows:
 gradlew.bat :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
 ```
 
-**Verified:** successful debug APK build and **14 passing checks** covering request bytes, split frames, bad checksums, adjacent messages, little-endian values, UTF-8 strings, tag-content/learned-ID separation, malformed payloads, result counts, target filtering, raw I2C transfers, missing-block timeout, recovery, acknowledgements, and interruption. See the [validation record](docs/BUILD_VALIDATION.txt).
+**Verified:** successful debug APK build and **17 passing checks** covering request bytes, split frames, bad checksums, adjacent messages, little-endian values, UTF-8 strings, tag-content/learned-ID separation, malformed payloads, result counts, target filtering, raw I2C transfers, missing-block timeout, recovery, acknowledgements, and interruption. See the [validation record](docs/BUILD_VALIDATION.txt).
 
 **Still to verify on hardware:** electrical compatibility, actual camera communication, camera training and recognition quality, and optional motor behavior. Simulated I2C checks do not establish physical compatibility.
 
-The protocol has no transaction sequence number. After a timeout, the driver drains pending data, but a severely delayed same-algorithm response cannot be uniquely identified.
+The protocol has no transaction sequence number. Each transaction writes its command before reading a response. After a timeout, the driver resets its software decoder and skips unrelated response types. A severely delayed same-algorithm response cannot be uniquely identified.
+
+## Initialization error fix
+
+The first version could end during INIT when camera setup failed, causing the secondary FTC warning about not calling `waitForStart()`. Both examples now stay in INIT, show the failed step and Hub connection, and retry until the camera connects or you press STOP. Wait for **Camera connected** before START.
+
+The driver also now sends the camera command before its first I2C read, matching DFRobot's reference sequence. It no longer requires an undocumented all-zero or all-FF idle response before a handshake or retry. Handshake and algorithm selection allow up to five seconds for a response; detection reads retain their shorter timeout.
+
+If I2C errors continue after installing the update, check that the configured Hub bus matches the physical socket and confirm SDA, SCL, and ground against the connector pin diagrams. The software changes do not establish that the physical communication fault is resolved.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
 | Custom device type is missing | Install this project's TeamCode app, then reopen robot configuration. |
-| Handshake or read timeout | Stable camera power, common ground, SDA/SCL mapping, signal levels, I2C mode, and firmware. Restart the camera after repeated failures. |
+| Handshake or read timeout | Read the failed step and Hub connection shown during INIT. Check the physical I2C socket against the configured bus, then power, ground, SDA/SCL, I2C mode, and firmware. |
 | Tag is visible but the expected tag does not match | Check Dict, raw decoded content, learned ID, and the exact content filter separately. |
 | Pollen is visible but no result is tracked | Teach it in the selected algorithm; check learned ID, minimum block area, lighting, and coordinate range. |
 | Drive assistance does not move the robot | Check the enable flag, motor names, held A button, a matching target, and camera request time. Forward motion also requires a positive stopping width. |

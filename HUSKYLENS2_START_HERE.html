@@ -93,6 +93,7 @@
 </section>
 <section>
   <h2>Files and troubleshooting</h2>
+  <p><strong>Initialization update:</strong> Both examples now keep the actual camera error visible and retry during INIT. Wait for <strong>Camera connected</strong> before START, or press STOP to cancel. The driver writes a command before its first read and allows up to five seconds for setup responses. If I2C errors persist, compare the physical Hub socket with the configured bus and verify SDA/SCL/GND wiring. These software changes do not establish that the physical connection is working.</p>
   <p class="path">Java files are in <code>TeamCode/src/main/java/org/firstinspires/ftc/teamcode/huskylens2/</code>.</p>
   <table><thead><tr><th>File / symptom</th><th>Purpose / next step</th></tr></thead><tbody>
     <tr><td><code>HuskyLens2.java</code></td><td>FTC hardware registration, raw I2C transport, handshake, algorithm switching, timeouts, complete result reads.</td></tr>
@@ -102,7 +103,7 @@
     <tr><td>Tag frames on camera but no expected match</td><td>Inspect raw content and learned ID separately. Check Dict and the exact content filter.</td></tr>
     <tr><td>Pollen visible but no tracked result</td><td>Teach it in the chosen algorithm, check its learned ID, minimum block area, lighting, and coordinate range.</td></tr>
   </tbody></table>
-  <div class="note"><strong>Validation:</strong> The project compiles and its automated protocol / simulated I2C checks pass. Physical camera communication, electrical setup, recognition quality, and motor behavior still require testing on your hardware. The protocol has no transaction sequence number; after a timeout, the driver drains pending data, but a severely delayed same-algorithm response cannot be uniquely identified.</div>
+  <div class="note"><strong>Validation:</strong> The project compiles and its automated protocol / simulated I2C checks pass. Physical camera communication, electrical setup, recognition quality, and motor behavior still require testing on your hardware. The protocol has no transaction sequence number; after a timeout, the driver resets its software decoder and skips unrelated response types; a severely delayed same-algorithm response cannot be uniquely identified.</div>
   <p>For another FTC project, copy the entire <code>huskylens2</code> Java folder into its TeamCode source tree. No additional runtime dependency is required. The supplied tests use JUnit 4.13.2; they are optional when copying examples.</p>
   <small>Upstream code and licenses: <a href="https://github.com/DFRobot/DFRobot_HuskylensV2">DFRobot_HuskylensV2</a> · <a href="https://github.com/FIRST-Tech-Challenge/FtcRobotController">FTC Robot Controller</a>. Exact revisions are recorded in <a href="docs/SOURCES.txt">docs/SOURCES.txt</a>. This FTC Java adaptation is an example project, not a vendor-certified driver.</small>
 </section>
