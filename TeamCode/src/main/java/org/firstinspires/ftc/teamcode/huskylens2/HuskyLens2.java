@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -26,10 +27,18 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
     public static final int OBJECT_TRACKING = 3;
     public static final int COLOR_RECOGNITION = 4;
     public static final int TAG_RECOGNITION = 16;
+    public static final String DRIVER_VERSION = "ACK diagnostics 2";
+    private static final int ANY_REPLY_ALGORITHM = -1;
     private static final long TIMEOUT_NS = TimeUnit.MILLISECONDS.toNanos(700);
     private static final long SETUP_TIMEOUT_NS = TimeUnit.SECONDS.toNanos(5);
     private final HuskyLens2Protocol.Decoder decoder = new HuskyLens2Protocol.Decoder();
     private final ArrayDeque<HuskyLens2Protocol.Frame> frames = new ArrayDeque<>();
+    private int readCount;
+    private int decodedCount;
+    private int skippedCount;
+    private String sample = "none";
+    private boolean sampleHasData;
+    private String lastReply = "none";
 
     /** This constructor is discovered by the FTC hardware configuration system. */
     public HuskyLens2(I2cDeviceSynchSimple client, boolean clientIsOwned) {
@@ -50,6 +59,12 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
 
     @Override public String getDeviceName() { return "DFRobot HuskyLens 2"; }
 
+    /** Raw read samples can include SDK placeholder bytes; they do not prove an I2C ACK. */
+    public synchronized String getDiagnostics() {
+        return "reads=" + readCount + ", valid=" + decodedCount + ", skipped=" + skippedCount
+                + "; last=" + lastReply + "; RX=" + sample;
+    }
+
     public synchronized void knock() throws IOException, InterruptedException {
         byte[] data = new byte[14];
         data[0] = 1; // BOARD_LARGE_RAM, matching the reference library.
@@ -66,7 +81,8 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
     private void command(int command, byte[] data) throws IOException, InterruptedException {
         try {
             begin(command, 0, data);
-            HuskyLens2Protocol.Frame reply = await(HuskyLens2Protocol.RETURN_ARGS, 0,
+            // DFRobot's wait(RETURN_ARGS) matches the command, not the algorithm field.
+            HuskyLens2Protocol.Frame reply = await(HuskyLens2Protocol.RETURN_ARGS, ANY_REPLY_ALGORITHM,
                     System.nanoTime() + SETUP_TIMEOUT_NS);
             int code = HuskyLens2Protocol.returnCode(reply);
             if (code != 0) throw new IOException("Camera rejected command, code " + code);
@@ -106,6 +122,10 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
         // before the handshake or a retry can itself fail on an idle camera.
         decoder.reset();
         frames.clear();
+        readCount = decodedCount = skippedCount = 0;
+        sample = "none";
+        sampleHasData = false;
+        lastReply = "none";
         deviceClient.write(HuskyLens2Protocol.encode(command, algorithm, data), I2cWaitControl.WRITTEN);
         Thread.sleep(10); // Reference library allows the camera time to prepare its response.
     }
@@ -116,16 +136,32 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
             checkInterrupted();
             while (!frames.isEmpty()) {
                 HuskyLens2Protocol.Frame frame = frames.removeFirst();
-                if (frame.algorithm != algorithm) continue; // Skip unrelated/stale algorithms.
-                if (frame.command == command) return frame;
+                lastReply = String.format(Locale.US, "cmd=0x%02X algo=%d", frame.command, frame.algorithm);
+                if (frame.command == command
+                        && (algorithm == ANY_REPLY_ALGORITHM || frame.algorithm == algorithm)) return frame;
+                skippedCount++;
                 // Like DFRobot's wait(), skip old response types until the expected one.
             }
             byte[] chunk = deviceClient.read(16); // Same chunk size as DFRobot's I2C reader.
+            readCount++;
             if (chunk.length != 16) throw new IOException("Short I2C read");
-            frames.addAll(decoder.accept(chunk));
+            boolean hasData = false;
+            for (byte value : chunk) {
+                if (value != 0 && (value & 0xFF) != 0xFF) hasData = true;
+            }
+            if (readCount == 1 || (hasData && !sampleHasData)) {
+                StringBuilder hex = new StringBuilder();
+                for (byte value : chunk) hex.append(String.format(Locale.US, "%02X ", value & 0xFF));
+                sample = hex.toString().trim();
+                sampleHasData = hasData;
+            }
+            List<HuskyLens2Protocol.Frame> received = decoder.accept(chunk);
+            decodedCount += received.size();
+            frames.addAll(received);
             Thread.sleep(2);
         }
-        throw new IOException("HuskyLens 2 response timed out; check power, I2C, and firmware");
+        throw new IOException(String.format(Locale.US, "Reply timed out, expected cmd=0x%02X; %s",
+                command, decodedCount == 0 ? "no checksum-valid frames" : "no matching frame"));
     }
 
     private static void checkInterrupted() throws InterruptedException {

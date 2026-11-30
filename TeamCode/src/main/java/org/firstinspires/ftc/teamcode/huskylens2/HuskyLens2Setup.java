@@ -26,10 +26,12 @@ public final class HuskyLens2Setup {
                 opMode.telemetry.addData("Camera", "NOT CONNECTED - retrying during INIT");
                 opMode.telemetry.addData("Failed step", phase);
                 opMode.telemetry.addData("Details", error.getMessage());
+                opMode.telemetry.addData("Driver", HuskyLens2.DRIVER_VERSION);
+                opMode.telemetry.addData("I2C reply", camera.getDiagnostics());
                 opMode.telemetry.addData("Hub connection", camera.getConnectionInfo());
                 opMode.telemetry.addLine("Device: DFRobot HuskyLens 2, name: huskylens2, address: 0x50 (7-bit).");
                 opMode.telemetry.addLine("Check the configured I2C bus matches the socket and SDA/SCL/GND wiring.");
-                opMode.telemetry.addLine("Camera: I2C mode, stable separate power, supported firmware.");
+                opMode.telemetry.addLine("Camera: firmware 1.4.2+, I2C mode (reselect after firmware update).");
                 opMode.telemetry.addLine("Wait for Camera connected before START. Press STOP to cancel.");
                 opMode.telemetry.update();
                 opMode.sleep(1000);
