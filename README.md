@@ -2,7 +2,7 @@
 
 Two FTC Java examples for **HuskyLens 2**: identify AprilTags and track a taught pollen game piece. The project opens directly in Android Studio and includes a new I2C driver adapted from [DFRobot_HuskylensV2](https://github.com/DFRobot/DFRobot_HuskylensV2), built into the official [FTC Robot Controller](https://github.com/FIRST-Tech-Challenge/FtcRobotController) project.
 
-**The project builds successfully, and all 17 automated checks pass. Physical camera, wiring, recognition, and motor behavior still need testing on your robot.**
+**The project builds successfully, and all 20 automated checks pass. Physical camera, wiring, recognition, and motor behavior still need testing on your robot.**
 
 ## Examples
 
@@ -134,7 +134,7 @@ On Windows:
 gradlew.bat :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
 ```
 
-**Verified:** successful debug APK build and **17 passing checks** covering request bytes, split frames, bad checksums, adjacent messages, little-endian values, UTF-8 strings, tag-content/learned-ID separation, malformed payloads, result counts, target filtering, raw I2C transfers, missing-block timeout, recovery, acknowledgements, and interruption. See the [validation record](docs/BUILD_VALIDATION.txt).
+**Verified:** successful debug APK build and **20 passing checks** covering request bytes, split frames, bad checksums, adjacent messages, little-endian values, UTF-8 strings, tag-content/learned-ID separation, malformed payloads, result counts, target filtering, raw I2C transfers, missing-block timeout, recovery, acknowledgements, and interruption. See the [validation record](docs/BUILD_VALIDATION.txt).
 
 **Still to verify on hardware:** electrical compatibility, actual camera communication, camera training and recognition quality, and optional motor behavior. Simulated I2C checks do not establish physical compatibility.
 
@@ -147,6 +147,19 @@ The first version could end during INIT when camera setup failed, causing the se
 The driver also now sends the camera command before its first I2C read, matching DFRobot's reference sequence. It no longer requires an undocumented all-zero or all-FF idle response before a handshake or retry. Handshake and algorithm selection allow up to five seconds for a response; detection reads retain their shorter timeout.
 
 If I2C errors continue after installing the update, check that the configured Hub bus matches the physical socket and confirm SDA, SCL, and ground against the connector pin diagrams. The software changes do not establish that the physical communication fault is resolved.
+
+## Handshake reply diagnostics update
+
+The driver version **ACK diagnostics 2** accepts setup acknowledgements from any algorithm, matching DFRobot's `wait(COMMAND_RETURN_ARGS)` behavior. Detection results still must match the requested algorithm, and command return codes are still checked. This corrects a restrictive assumption; it does not establish the cause of a particular physical timeout.
+
+Rebuild and install the TeamCode app after downloading this update. If setup fails, telemetry now includes **Driver: ACK diagnostics 2** and an **I2C reply** line:
+
+- `reads` counts read calls; `valid` counts checksum-valid protocol frames; `skipped` counts frames that do not match the awaited response.
+- `last` shows the last decoded command and algorithm. `RX` shows the first 16-byte read containing bytes other than 00/FF, or the first read if none does.
+- `valid=0` means no complete checksum-valid reply was decoded. All-zero/all-FF samples can include SDK placeholder data and do not prove that the camera acknowledged the bus.
+- `valid>0` with a timeout means frames were decoded but the expected response was absent. Share the **Details** and **I2C reply** lines when diagnosing the failure.
+
+After updating camera firmware, verify **Device Information → System Version** is **1.4.2 or newer** and reselect **Protocol Type → I2C**. Use [DFRobot's firmware update guide](https://wiki.dfrobot.com/sen0638/docs/22673); flashing erases camera storage, so back up needed files first. Keep the configured Hub bus matched to the physical socket.
 
 ## Troubleshooting
 
