@@ -1,0 +1,23 @@
+FTC HUSKYLENS 2 EXAMPLES
+
+Open HUSKYLENS2_START_HERE.html for camera wiring, teaching, and robot setup.
+Open this folder in Android Studio as the project root.
+
+Driver Station TeleOp examples:
+  HuskyLens 2: AprilTags
+  HuskyLens 2: Pollen Tracker
+
+Robot configuration:
+  Device type: DFRobot HuskyLens 2
+  Device name: huskylens2
+
+The pollen example starts in telemetry-only mode. It does not require motors.
+Teach the pollen game piece in the camera's Object Tracking mode before use.
+
+Java source:
+  TeamCode/src/main/java/org/firstinspires/ftc/teamcode/huskylens2/
+
+Validation:
+  ./gradlew :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
+
+Automated checks cannot verify the camera, wiring, or robot movement.

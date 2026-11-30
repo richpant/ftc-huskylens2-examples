@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTC + HuskyLens 2 — Start Here</title>
+<style>
+  :root{color-scheme:light;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182a3b;background:#f1f5f9}
+  body{max-width:1020px;margin:40px auto;padding:0 24px 64px;line-height:1.6}
+  header{padding:36px 40px;background:#102b49;color:#fff;border-radius:18px}
+  .eyebrow{letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:#a7e3eb;font-weight:700}
+  h1{font-size:38px;line-height:1.14;margin:12px 0}h2{margin-top:0;line-height:1.25}h3{margin-bottom:8px}
+  header p{color:#d7e6f3;max-width:700px}.cards{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0}
+  section,.card{background:#fff;border:1px solid #dbe3ec;border-radius:14px;padding:26px;margin:22px 0}
+  .card{margin:0}.badge{font-size:12px;font-weight:700;color:#007481;text-transform:uppercase;letter-spacing:.06em}
+  .note{padding:16px 20px;border-left:4px solid #008997;background:#edf9fa;margin:18px 0}
+  .power{border-left-color:#ba6a0a;background:#fff6e9}code{background:#eaf0f6;padding:2px 5px;border-radius:4px;font-size:.92em}
+  pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eaf0f6;padding:16px;border-radius:8px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;border-bottom:1px solid #dce5ed;padding:11px 12px;vertical-align:top}
+  th{background:#f1f5f9}a{color:#006f87}li{margin:8px 0}small{color:#516276}.path{overflow-wrap:anywhere}
+  @media(max-width:700px){.cards{grid-template-columns:1fr}header{padding:26px}h1{font-size:30px}section{padding:20px}}
+  @media print{body{max-width:none;margin:0;background:white;font-size:11px}header{padding:22px}h1{font-size:28px}section,.card{break-inside:avoid}a{color:inherit}.cards{gap:14px}}
+</style>
+<header>
+  <div class="eyebrow">FTC Robotics · Java · Android Studio</div>
+  <h1>See AprilTags.<br>Track a pollen game piece.</h1>
+  <p>Two teaching examples built into the official FTC Robot Controller project, with a Java I2C driver adapted from DFRobot’s HuskyLens 2 library.</p>
+</header>
+<div class="cards">
+  <div class="card"><span class="badge">Example 1</span><h2>AprilTag identification</h2><p>Displays each tag’s decoded content, camera-assigned learned ID, center, size, and horizontal offset. Works with unlearned tags. No motors needed.</p><code>HuskyLens 2: AprilTags</code></div>
+  <div class="card"><span class="badge">Example 2</span><h2>Pollen tracking</h2><p>Tracks a taught pollen game piece and reports left / center / right. Optional hold-A turning and forward approach are included; motors are disabled initially.</p><code>HuskyLens 2: Pollen Tracker</code></div>
+</div>
+<section>
+  <h2>1. Connect the camera</h2>
+  <ol>
+    <li>Use a <strong>HuskyLens 2</strong>, with firmware <strong>1.4.2 or newer</strong> implementing the current protocol’s 14-byte fixed data area. Let the camera finish booting.</li>
+    <li>In the camera’s system settings, select <strong>I2C</strong>. The 7-bit address is <code>0x50</code>; the driver sets it automatically. Use the hub’s normal 100 kHz bus setting.</li>
+    <li>Connect the camera’s I2C data and clock signals to an available Control Hub or Expansion Hub I2C bus, with a common ground. Match signal labels and the manufacturer’s pin diagrams; connector wire order can differ.</li>
+  </ol>
+  <table><thead><tr><th>Signal</th><th>Connection</th></tr></thead><tbody>
+    <tr><td>SDA</td><td>Camera SDA ↔ hub I2C SDA, using level conversion if required.</td></tr>
+    <tr><td>SCL</td><td>Camera SCL ↔ hub I2C SCL, using level conversion if required.</td></tr>
+    <tr><td>GND</td><td>Camera, camera power supply, and hub share ground.</td></tr>
+    <tr><td>Camera power</td><td>Use the DFRobot power board or a properly regulated supply suitable for the camera. Keep external 5 V separate from the hub’s I2C 3.3 V power pin.</td></tr>
+  </tbody></table>
+  <div class="note power"><strong>Power and logic matter.</strong> DFRobot specifies 3.3–5 V and 1.5–3 W for the camera. REV’s I2C power is 3.3 V with 500 mA shared, and its signal inputs allow up to 3.3 V. At 3 W the camera exceeds that power budget. Use suitable independent camera power and ensure SDA/SCL stay at 3.3 V on the hub side; use an I2C level converter for 5 V signals. The power board recommendation alone does not establish hub-side logic compatibility.</div>
+  <small>References: <a href="https://www.dfrobot.com/huskylens/huskylens2/">camera specifications</a>, <a href="https://wiki.dfrobot.com/sen0638/docs/22601">DFRobot power board</a>, <a href="https://docs.revrobotics.com/duo-control/sensors/i2c">REV I2C wiring</a>, <a href="https://docs.revrobotics.com/duo-control/control-system-overview/control-hub-basics">hub specifications</a>.</small>
+</section>
+<section>
+  <h2>2. Build and configure the FTC robot</h2>
+  <ol>
+    <li>Open this project’s root folder, <code>FtcHuskyLens2Examples</code>, in Android Studio. Allow the Gradle sync to finish. The project uses the upstream FTC SDK <strong>12.0.0</strong> and your installed Android SDK.</li>
+    <li>When ready for robot testing, connect the robot controller and run the <strong>TeamCode</strong> application from Android Studio. This installs the Robot Controller app from this project. Use a compatible Driver Station version.</li>
+    <li>On the Driver Station, open <strong>Configure Robot</strong>, edit the hub, open the I2C bus used by the camera, and add <strong>DFRobot HuskyLens 2</strong>. Name it exactly <code>huskylens2</code>. Save and activate that robot configuration.</li>
+    <li>Select either example in the <strong>TeleOp</strong> list under <strong>HuskyLens 2</strong>. Tap <strong>INIT</strong>, check the connection message, then tap <strong>START</strong>.</li>
+  </ol>
+  <div class="note">The custom device type appears after the app containing this driver is installed. The SDK’s existing <strong>HuskyLens</strong> entry uses a different protocol. Choose <strong>DFRobot HuskyLens 2</strong> for these examples.</div>
+</section>
+<section>
+  <h2>3. Identify AprilTags</h2>
+  <ol>
+    <li>On the camera, open <strong>Tag Recognition</strong>. Set <strong>Dict</strong> to match the printed tag family. For tag36h11 prints, select <code>APRIL_TAG36H11</code>.</li>
+    <li>Run <strong>HuskyLens 2: AprilTags</strong> and put one or more printed tags in view.</li>
+    <li>Read <strong>content</strong> for the decoded tag information. <strong>Learned ID</strong> is a separate number assigned by the camera when you teach a tag; an unlearned tag can have learned ID 0 and still provide decoded content.</li>
+    <li>To select one tag in your program, copy its exact displayed content into <code>TARGET_TAG_CONTENT</code> in <code>HuskyLens2AprilTags.java</code>. An empty string accepts all visible tags.</li>
+  </ol>
+  <p>Image center is assumed to be <code>(320, 240)</code> in a 640 × 480 coordinate system. Horizontal error is <code>(x − 320) / 320</code>: negative is left, positive is right, and zero is centered.</p>
+  <p>The example reports image coordinates and tag content. The common result packets do not supply the calibrated pose data needed for FTC field localization or distance in inches.</p>
+  <small><a href="https://wiki.dfrobot.com/sen0638/docs/22625">DFRobot Tag Recognition guide</a></small>
+</section>
+<section>
+  <h2>4. Teach and track pollen</h2>
+  <ol>
+    <li>On the camera, select <strong>Object Tracking</strong>. Frame the actual pollen game piece by dragging a box on the touchscreen; release to teach the target.</li>
+    <li>Confirm the camera tracks that target and note the learned ID. The code defaults to <code>POLLEN_LEARNED_ID = 1</code>; change it to match your camera. Naming the target “Pollen” is optional.</li>
+    <li>Run <strong>HuskyLens 2: Pollen Tracker</strong>. Move the game piece left, center, and right. Telemetry shows its position, size, image region, raw confidence, and suggested movement.</li>
+    <li>Remove the piece from view. The display should report <strong>NOT FOUND</strong>, and suggested movement should become zero.</li>
+  </ol>
+  <p>Object Tracking follows one taught object. To detect several pieces by their shared color, teach the pollen color in <strong>Color Recognition</strong>, then change <code>ALGORITHM</code> to <code>HuskyLens2.COLOR_RECOGNITION</code> and update the learned ID. The example selects the largest matching block; other objects sharing that color can also be detected.</p>
+  <p>This is a taught-target example, not a pretrained pollen detector. Check recognition against the actual game pieces, background, lighting, and camera angle. The display assumes 640 × 480 coordinates; adjust the image constants if your camera reports another coordinate range.</p>
+  <small><a href="https://wiki.dfrobot.com/sen0638/docs/22614">Object Tracking</a> · <a href="https://wiki.dfrobot.com/sen0638/docs/22615">Color Recognition</a></small>
+</section>
+<section>
+  <h2>5. Optional robot drive assistance</h2>
+  <p>With <code>ENABLE_DRIVE_ASSIST = false</code>, no motors are requested from the robot configuration. To experiment with movement:</p>
+  <ol>
+    <li>Configure four drive motors as <code>lf</code>, <code>rf</code>, <code>lb</code>, and <code>rb</code>. The example assumes a forward-facing camera, conventional four-wheel drive, and reversed left motors. Check directions for your robot.</li>
+    <li>Set <code>ENABLE_DRIVE_ASSIST = true</code>. Keep <code>STOP_WIDTH_PIXELS = 0</code> for the first test: it turns only.</li>
+    <li>Support the robot with its wheels clear of the floor. Hold gamepad 1 <strong>A</strong> and put the target on the right. Confirm the robot turns right; change <code>TURN_SIGN</code> to <code>-1.0</code> if needed. Verify release-A, target loss, and STOP all halt the motors.</li>
+    <li>For a slow approach, place pollen at your desired stopping position, read its width in telemetry, and set <code>STOP_WIDTH_PIXELS</code> to that measured value. Test again in a clear area at low speed.</li>
+  </ol>
+  <p>Holding A permits movement only with a matching target and a camera request completed within 250 ms. Forward power is capped at 0.15, turn power at 0.18. The robot stops before each camera request, so motion may pulse. Releasing A stops motion; this example has no joystick driving or intake control.</p>
+  <p>Apparent target width is only a stopping cue. It varies with viewing angle and occlusion; it is not a calibrated distance sensor or obstacle detector.</p>
+</section>
+<section>
+  <h2>Files and troubleshooting</h2>
+  <p class="path">Java files are in <code>TeamCode/src/main/java/org/firstinspires/ftc/teamcode/huskylens2/</code>.</p>
+  <table><thead><tr><th>File / symptom</th><th>Purpose / next step</th></tr></thead><tbody>
+    <tr><td><code>HuskyLens2.java</code></td><td>FTC hardware registration, raw I2C transport, handshake, algorithm switching, timeouts, complete result reads.</td></tr>
+    <tr><td><code>HuskyLens2Protocol.java</code></td><td>Message encoding, stream decoding, checksum validation, text and block parsing.</td></tr>
+    <tr><td>No custom device type</td><td>Install this project’s TeamCode app, then reopen robot configuration.</td></tr>
+    <tr><td>Handshake / read timeout</td><td>Check stable camera power, common ground, SDA/SCL mapping, I2C mode, and firmware. Restart the camera after repeated failures.</td></tr>
+    <tr><td>Tag frames on camera but no expected match</td><td>Inspect raw content and learned ID separately. Check Dict and the exact content filter.</td></tr>
+    <tr><td>Pollen visible but no tracked result</td><td>Teach it in the chosen algorithm, check its learned ID, minimum block area, lighting, and coordinate range.</td></tr>
+  </tbody></table>
+  <div class="note"><strong>Validation:</strong> The project compiles and its automated protocol / simulated I2C checks pass. Physical camera communication, electrical setup, recognition quality, and motor behavior still require testing on your hardware. The protocol has no transaction sequence number; after a timeout, the driver drains pending data, but a severely delayed same-algorithm response cannot be uniquely identified.</div>
+  <p>For another FTC project, copy the entire <code>huskylens2</code> Java folder into its TeamCode source tree. No additional runtime dependency is required. The supplied tests use JUnit 4.13.2; they are optional when copying examples.</p>
+  <small>Upstream code and licenses: <a href="https://github.com/DFRobot/DFRobot_HuskylensV2">DFRobot_HuskylensV2</a> · <a href="https://github.com/FIRST-Tech-Challenge/FtcRobotController">FTC Robot Controller</a>. Exact revisions are recorded in <a href="docs/SOURCES.txt">docs/SOURCES.txt</a>. This FTC Java adaptation is an example project, not a vendor-certified driver.</small>
+</section>
+</html>
